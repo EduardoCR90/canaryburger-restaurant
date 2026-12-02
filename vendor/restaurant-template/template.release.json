@@ -1,7 +1,7 @@
 {
   "format": 1,
   "template_key": "restaurant-editorial",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "configuration_contract": 1,
   "content_contract": "salitre-v1",
   "visual_contract": 2,

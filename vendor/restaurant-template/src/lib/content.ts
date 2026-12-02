@@ -103,7 +103,7 @@ export function createContentLoader(options: {
       content: preparePresentation(
         result.content,
         config,
-        result.source === "demo" ? { settings: { theme: {} } } : raw,
+        result.source === "demo" && result.cmsStatus !== "partial" ? { settings: { theme: {} } } : raw,
       ),
       presentation: config.assets,
     };

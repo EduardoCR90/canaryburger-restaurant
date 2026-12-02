@@ -13,6 +13,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "verify": "node scripts/verify-instance.mjs",
+    "template:verify": "npm run verify",
     "check:build": "node scripts/check-build.mjs"
   },
   "dependencies": {
