@@ -20,8 +20,16 @@ const lock = JSON.parse(await readFile("template.lock.json", "utf8"));
 const manifest = JSON.parse(await readFile("instance.manifest.json", "utf8"));
 assert.equal(lock.format, 1);
 assert.equal(manifest.format, 1);
-assert.equal(manifest.template.version, lock.version);
-assert.equal(manifest.template.source_commit, lock.commit);
+// The manifest records the original provisioning. The lock identifies the current distribution.
+const release = JSON.parse(
+  await readFile("vendor/restaurant-template/template.release.json", "utf8"),
+);
+for (const key of ["template_key", "configuration_contract", "content_contract", "visual_contract"])
+  assert.equal(release[key], manifest.template[key], key);
+if (manifest.template.version === lock.version)
+  assert.equal(manifest.template.source_commit, lock.commit);
+assert.equal(release.version, lock.version);
+assert.match(lock.commit, /^[a-f0-9]{40}$/);
 assert.ok((await lstat("vendor/restaurant-template")).isDirectory());
 assert.deepEqual(await paths("vendor/restaurant-template"), Object.keys(lock.files).sort());
 for (const [file, hash] of Object.entries(lock.files))
