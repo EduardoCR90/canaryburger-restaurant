@@ -15,3 +15,46 @@ const { data, page } = Astro.props;
 ---
 
 <RestaurantPage data={data} page={page} />
+
+<style is:global>
+  /* The editable footer line already carries the showcase disclosure. */
+  .site-footer .footer-top:has(+ .footer-bottom) + .footer-bottom > span:nth-child(2) {
+    display: none;
+  }
+
+  body:has(.block-hero.variant-cover) .page-intro {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .block-hero.variant-cover {
+    margin-top: 0;
+    color: var(--ink);
+  }
+
+  .block-hero.variant-cover > img {
+    min-height: 430px;
+    margin-top: 0;
+    height: min(72svh, 720px);
+    object-position: 63% 55%;
+  }
+
+  .block-hero.variant-cover > h2 {
+    justify-self: start;
+    margin: 0;
+    padding: 1rem 1.3rem;
+    color: var(--ink);
+    text-align: left;
+    white-space: pre-line;
+  }
+
+  .block-hero.variant-cover > p {
+    margin: 1rem 0;
+  }
+</style>
