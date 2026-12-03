@@ -1,0 +1,29 @@
+name: Verify CanaryBurger custom domain
+on:
+  push:
+    branches: [ops/canaryburger-domain-smoke]
+    paths: [.github/workflows/canaryburger-domain-smoke.yml]
+permissions:
+  contents: read
+jobs:
+  public-browser:
+    if: github.repository == 'EduardoCR90/canaryburger-restaurant'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Wait for publicly trusted HTTPS
+        run: curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 15 --retry-max-time 160 --max-time 8 -o /dev/null https://canaryburger.codecanario.com/
+      - name: Install browser for public site checks
+        run: |
+          npm install --prefix "$RUNNER_TEMP/canary-browser" playwright@1.56.1 --no-save --ignore-scripts --no-audit --no-fund
+          "$RUNNER_TEMP/canary-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify routes, metadata, assets and navigation
+        run: node scripts/check-public-domain.mjs
+        env:
+          PLAYWRIGHT_MODULE: file://${{ runner.temp }}/canary-browser/node_modules/playwright/index.mjs
