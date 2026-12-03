@@ -1,8 +1,8 @@
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
-  site: "https://eduardocr90.github.io/",
-  base: "/canaryburger-restaurant",
+  site: "https://canaryburger.codecanario.com/",
+  base: "/",
   output: "static",
   trailingSlash: "always",
   prefetch: { prefetchAll: false, defaultStrategy: "hover" },
