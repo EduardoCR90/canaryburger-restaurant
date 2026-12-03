@@ -4,8 +4,8 @@ export const restaurantConfig = {
   "contractVersion": 1,
   "restaurantKey": "canaryburger",
   "site": {
-    "url": "https://eduardocr90.github.io/",
-    "base": "/canaryburger-restaurant"
+    "url": "https://canaryburger.codecanario.com/",
+    "base": "/"
   },
   "sanity": {
     "projectId": "lr4la5n6",
