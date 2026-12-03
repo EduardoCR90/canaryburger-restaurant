@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
-const origin = "https://canaryburger.codecanario.com";
+const canonicalOrigin = "https://canaryburger.codecanario.com";
+const secure = process.env.CANARY_PROBE_HTTP !== "1";
+const origin = secure ? canonicalOrigin : canonicalOrigin.replace("https:", "http:");
 const routes = ["/", "/carta/", "/restaurante/", "/reservas/", "/validacion-canaryburger-31/"];
 const browser = await chromium.launch();
 try {
@@ -29,8 +31,8 @@ try {
       assert.equal(page.url(), expected);
       assert.ok(await page.title(), route + " title");
       assert.ok(await page.locator('meta[name="description"]').getAttribute("content"));
-      assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), expected);
-      assert.equal(await page.locator('meta[property="og:url"]').getAttribute("content"), expected);
+      assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), canonicalOrigin + route);
+      assert.equal(await page.locator('meta[property="og:url"]').getAttribute("content"), canonicalOrigin + route);
       assert.equal(await page.locator('[href^="/canaryburger-restaurant/"]').count(), 0);
     }
     await page.goto(origin + "/restaurante/");
@@ -50,7 +52,7 @@ try {
     assert.ok(resources.has("stylesheet"), "local stylesheet");
     assert.ok(resources.has("script"), "local JavaScript");
     assert.deepEqual(errors, []);
-    console.log(`width=${width} routes=${routes.length} gallery_images=${images.length} https=true navigation=true stylesheet=true script=true`);
+    console.log(`width=${width} routes=${routes.length} gallery_images=${images.length} https=${secure} navigation=true stylesheet=true script=true`);
     await page.close();
   }
 } finally {
