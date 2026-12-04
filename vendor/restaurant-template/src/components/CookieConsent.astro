@@ -1,0 +1,98 @@
+---
+import {optionalServices} from "../lib/consent";
+interface Props { tenant: string; }
+const {tenant}=Astro.props;
+---
+{optionalServices.length>0 && <div data-cookie-consent={tenant} transition:persist>
+  <dialog aria-labelledby="cookie-title">
+    <form>
+      <h2 id="cookie-title">Preferencias de cookies</h2>
+      <p>Las tecnologías necesarias están activas. Tú decides si permites las opcionales.</p>
+      <fieldset>
+        <legend>Finalidades</legend>
+        <label><input type="checkbox" checked disabled /> Necesarias</label>
+        <label><input name="preferences" type="checkbox" /> Preferencias</label>
+        <label><input name="analytics" type="checkbox" /> Analítica</label>
+        <label><input name="marketing" type="checkbox" /> Marketing</label>
+      </fieldset>
+      <div class="cookie-actions">
+        <button type="submit" value="reject">Rechazar todas</button>
+        <button type="submit" value="accept">Aceptar todas</button>
+        <button type="submit" value="custom">Guardar preferencias</button>
+      </div>
+    </form>
+  </dialog>
+</div>}
+<script>
+  import {accepted, rejected, purposes, consentVersion, googleSignals, readConsent, writeConsent, optionalServices,type Choices} from "../lib/consent";
+  const active = new Set<string>();
+  const hasGoogle = optionalServices.some(service=>service.google);
+  let current: Choices = rejected;
+  const google = (action: "default"|"update", choices: Choices) => {
+    if (!hasGoogle) return;
+    const googleWindow = window as Window & {dataLayer?: unknown[]};
+    googleWindow.dataLayer ||= [];
+    function push(..._args: unknown[]) { googleWindow.dataLayer?.push(arguments); }
+    push("consent", action, googleSignals(choices));
+  };
+  if (hasGoogle) google("default", rejected);
+  const apply = (choices: Choices) => {
+    current=choices;
+    google("update", choices);
+    for(const service of optionalServices) {
+      if(choices[service.purpose] && !active.has(service.id)) {
+        service.start();
+        active.add(service.id);
+      } else if(!choices[service.purpose] && active.delete(service.id)) service.stop();
+    }
+  };
+  const init = () => {
+    const host=document.querySelector<HTMLElement>("[data-cookie-consent]");
+    if(!host || host.dataset.ready) return;
+    host.dataset.ready="true";
+    const dialog=host.querySelector("dialog")!;
+    const form=dialog.querySelector("form")!;
+    const key=`restaurant-consent:${location.host}:${host.dataset.cookieConsent}`;
+    const version=consentVersion(optionalServices);
+    let storage: Storage | undefined;
+    try { storage=window.localStorage; } catch { /* Do not load optional services. */ }
+    const saved=storage ? readConsent(storage,key,version,Date.now()) : null;
+    const open=()=> {
+      for(const purpose of purposes) (form.elements.namedItem(purpose) as HTMLInputElement).checked=current[purpose];
+      if(!dialog.open) dialog.showModal();
+    };
+    if(saved) apply(saved);
+    else open();
+    form.addEventListener("submit",event=>{
+      event.preventDefault();
+      const value=event.submitter instanceof HTMLButtonElement ? event.submitter.value : "custom";
+      const choice=value==="accept"?accepted:value==="reject"?rejected:
+        Object.fromEntries(purposes.map(p=>[p,(form.elements.namedItem(p) as HTMLInputElement).checked])) as Choices;
+      if(storage) writeConsent(storage,key,version,choice,Date.now());
+      apply(choice);
+      dialog.close();
+    });
+  };
+  document.addEventListener("click",event=>{
+    if(event.target instanceof Element && event.target.closest("[data-open-cookie-consent]")) {
+      const dialog=document.querySelector<HTMLDialogElement>("[data-cookie-consent] dialog");
+      if(dialog && !dialog.open) {
+        for(const purpose of purposes) {
+          const field=dialog.querySelector<HTMLInputElement>(`[name="${purpose}"]`);
+          if(field) field.checked=current[purpose];
+        }
+        dialog.showModal();
+      }
+    }
+  });
+  document.addEventListener("astro:page-load",init);
+</script>
+<style>
+  dialog{max-width:min(36rem,calc(100vw - 2rem));padding:1.5rem;color:var(--ink);background:var(--paper);border:1px solid var(--ink)}
+  dialog::backdrop{background:rgb(0 0 0 / 55%)}
+  fieldset{margin-block:1rem}
+  label{display:block;margin:.4rem 0}
+  .cookie-actions{display:flex;flex-wrap:wrap;gap:.55rem}
+  button{font:inherit;padding:.55rem .8rem;border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+</style>
