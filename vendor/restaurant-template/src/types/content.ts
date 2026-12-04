@@ -1,3 +1,5 @@
+import { legalSchema } from "./legal";
+import { allergens } from "./allergens";
 import {resolveVisualTheme} from './visual';
 import { z } from 'zod';
 import {compositionSchema,siteEditorialSchema} from './editorial';
@@ -17,11 +19,12 @@ export const pageSchema = z.object({
 });
 export const dishSchema = z.object({
  _id: z.string().min(1), name: z.string().min(1), description: z.string().min(1), price: z.number().nonnegative(),
- categoryId: z.string().min(1), allergens: z.array(z.string().min(1)).default([]), available: z.boolean(),
+ categoryId: z.string().min(1), allergenCodes:z.array(z.enum(Object.keys(allergens) as (keyof typeof allergens)[])).nullish().transform(value=>value ?? undefined), allergens: z.array(z.string().min(1)).default([]), available: z.boolean(),
  visible:z.boolean().default(true), order:z.number().int().default(0), tags:z.array(z.string().min(1)).default([]),
  featured: z.boolean().default(false), image: imageSchema.nullish(),
 });
 export const contentSchema = z.object({
+ legal: legalSchema.nullish(),
  settings: z.object({
   editorial:siteEditorialSchema.nullish(), socialImage:imageSchema.nullish(),
   theme:z.preprocess(value=>resolveVisualTheme(value),themeSchema).default(() => themeSchema.parse({})), modules:z.array(moduleSchema).default([]), logo:imageSchema.nullish(),
@@ -38,4 +41,4 @@ export const contentSchema = z.object({
 export type Content = z.infer<typeof contentSchema>;
 export type EditorialImage = z.infer<typeof imageSchema>;
 export type Dish = z.infer<typeof dishSchema>;
-export type ContentResult = { presentation?: import('../lib/config').PresentationAssets; content: Content; source: 'demo' | 'sanity'; warning?: string; cmsStatus?: 'disabled' | 'empty' | 'partial' | 'published' | 'error' };
+export type ContentResult = { tenantKey?:string; presentation?: import('../lib/config').PresentationAssets; content: Content; source: 'demo' | 'sanity'; warning?: string; cmsStatus?: 'disabled' | 'empty' | 'partial' | 'published' | 'error' };

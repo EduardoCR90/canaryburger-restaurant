@@ -1,4 +1,6 @@
 ---
+import {legalPublicationReady,legalRoutes} from '../types/legal';
+import {optionalServices} from '../lib/consent';
 import {resolveVariant} from '../types/visual';
 import {siteCopy} from '../lib/editorial';
 import EditorialLink from './EditorialLink.astro';
@@ -11,5 +13,28 @@ const copy=siteCopy(settings).footer;
 ---
 <footer data-variant={resolveVariant('footer',settings.theme.footer)} class="site-footer wrap">
  <div class="footer-top"><a class="wordmark" href={homeHref ? pathFor(homeHref) : undefined} data-astro-prefetch>{settings.name}</a><p>{settings.tagline}<br/>{copy.line}</p><EditorialLink content={content} link={copy.link}/></div>
- <div class="footer-bottom"><span>© {new Date().getFullYear()} {settings.name}</span><span>{settings.isFictional ? 'Restaurante ficticio · Proyecto de demostración' : settings.address}</span><a href="#top">{copy.backToTop} ↑</a></div>
+ <div class="footer-details">
+   {!settings.isFictional && <address>{settings.address}<br/><a href={`mailto:${settings.email}`}>{settings.email}</a>
+     {settings.phone && <><br/><a href={`tel:${settings.phone.replace(/[^+0-9]/g,'')}`}>{settings.phone}</a></>}
+   </address>}
+   {!settings.isFictional && settings.hours.length > 0 && <ul aria-label="Horarios">
+     {settings.hours.map(period=><li>{period.days} · {period.time}</li>)}
+   </ul>}
+   {(optionalServices.length>0 || (content.legal && legalPublicationReady(content.legal))) &&
+     <nav aria-label="Legal y privacidad">
+       {content.legal && legalPublicationReady(content.legal) && Object.entries(legalRoutes).map(([slug,page])=>
+         <a href={pathFor('/'+slug+'/')}>{page.title}</a>)}
+       {optionalServices.length>0 && <button type="button" data-open-cookie-consent>Configurar cookies</button>}
+     </nav>}
+ </div>
+ <div class="footer-bottom"><span>© {new Date().getFullYear()} {settings.name}</span><a href="#top">{copy.backToTop} ↑</a></div>
 </footer>
+
+<style>
+.footer-details{display:flex;flex-wrap:wrap;gap:1.75rem;padding-block:1.25rem}
+.footer-details:empty{display:none}
+.footer-details ul{list-style:none;padding:0;margin:0}
+.footer-details nav{display:flex;flex-wrap:wrap;align-items:baseline;gap:.65rem 1.25rem}
+.footer-details button{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.footer-details :is(a,button):focus-visible{outline:2px solid currentColor;outline-offset:4px}
+</style>

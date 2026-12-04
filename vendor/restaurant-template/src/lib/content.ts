@@ -106,6 +106,7 @@ export function createContentLoader(options: {
         result.source === "demo" && result.cmsStatus !== "partial" ? { settings: { theme: {} } } : raw,
       ),
       presentation: config.assets,
+      tenantKey: config.restaurantKey,
     };
   }
   async function load(): Promise<ContentResult> {
