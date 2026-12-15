@@ -10,6 +10,7 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import CookieConsent from '../components/CookieConsent.astro';
 import {analyticsPage} from '../lib/analytics';
+import {legalPublicationReady} from '../types/legal';
 import Footer from '../components/Footer.astro';
 import type { ContentResult } from '../types/content';
 interface Props { data: ContentResult; slug: string; pageOverride?:ContentResult['content']['pages'][number]; }
@@ -27,7 +28,7 @@ const locale=data.content.locale ?? 'es';
 const copy=dictionary(locale);
 const alternatives=Object.entries(data.alternateRoutes ?? {}) as [Language,string][];
 const localized = alternatives.length>1;
-const analyticsId = data.analyticsEndpoint ? data.analyticsId : undefined;
+const analyticsId = data.analyticsEndpoint && data.content.legal && legalPublicationReady(data.content.legal) ? data.analyticsId : undefined;
 const analyticsRoute = analyticsId ? await analyticsPage(slug) : undefined;
 
 ---
