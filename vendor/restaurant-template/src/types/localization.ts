@@ -181,6 +181,18 @@ export async function localizedDocument<T extends Document>(
   );
   const fields = localizableFields(document, kind);
   const existing = new Map(translation?.fields.map((field) => [field.path, field]));
+  const positionalHours = new Map<string, string>();
+  if (kind === 'settings' && Array.isArray(document.hours)) {
+    document.hours.forEach((value, index) => {
+      const hour = object(value);
+      if (typeof hour?._key === 'string') {
+        positionalHours.set(
+          JSON.stringify(['hours', '@' + hour._key, 'days']),
+          JSON.stringify(['hours', '#' + index, 'days']),
+        );
+      }
+    });
+  }
   const translated = new Map<string, string>();
   let complete = true;
   await Promise.all(
@@ -192,7 +204,15 @@ export async function localizedDocument<T extends Document>(
           field.sourceHash === (await localizedHash(source)) && (kind !== 'legal' || field.origin === 'manual'))
       )
         translated.set(path, field.text);
-      else complete = false;
+      else {
+        // Older opening hours were translated by position, before they had Sanity keys.
+        // Match only the same row and original wording, and never override a keyed translation.
+        const positionalPath = positionalHours.get(path);
+        const legacy = !field && positionalPath ? existing.get(positionalPath) : undefined;
+        if (legacy && legacy.sourceHash === (await localizedHash(source)))
+          translated.set(path, legacy.text);
+        else complete = false;
+      }
     }),
   );
   return { document: applyLocalizedFields(document, kind, translated), complete };
