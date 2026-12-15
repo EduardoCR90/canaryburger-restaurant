@@ -1,29 +1,33 @@
 ---
+import {uiCopy,dictionary} from "../lib/i18n";
+import type {Language} from "../types/localization";
 import {legalRoutes,type LegalSettings,type LegalSlug} from "../types/legal";
-import {optionalServices, consentRetentionMonths} from "../lib/consent";
-interface Props { slug:LegalSlug; legal:LegalSettings; }
+import {consentRetentionMonths} from "../lib/consent";
+interface Props { analytics?: boolean; slug:LegalSlug; legal:LegalSettings; }
 const {slug,legal}=Astro.props;
-const {title,field}=legalRoutes[slug];
+const labels=uiCopy((Astro.locals as {locale?:Language}).locale);
+const {field}=legalRoutes[slug];
+const title={"aviso-legal":labels.notice,privacidad:labels.privacyPolicy,cookies:labels.cookiePolicy}[slug];
 const paragraphs=(legal[field]||"").split(/\n\s*\n/).filter(Boolean);
 ---
 <article class="wrap legal-page">
   <h1>{title}</h1>
   {slug==="aviso-legal" && <dl>
-    <dt>Titular</dt><dd>{legal.ownerName}</dd>
+    <dt>{labels.owner}</dt><dd>{legal.ownerName}</dd>
     <dt>NIF/CIF</dt><dd>{legal.taxId}</dd>
-    <dt>Domicilio</dt><dd>{legal.fiscalAddress}</dd>
-    <dt>Contacto</dt><dd><a href={`mailto:${legal.email}`}>{legal.email}</a></dd>
-    {legal.registration && <><dt>Datos registrales</dt><dd>{legal.registration}</dd></>}
+    <dt>{labels.address}</dt><dd>{legal.fiscalAddress}</dd>
+    <dt>{dictionary((Astro.locals as {locale?:Language}).locale).contact}</dt><dd><a href={`mailto:${legal.email}`}>{legal.email}</a></dd>
+    {legal.registration && <><dt>{labels.registration}</dt><dd>{legal.registration}</dd></>}
   </dl>}
-  {slug==="privacidad" && <p><strong>Responsable del tratamiento:</strong> {legal.controller} · <a href={`mailto:${legal.email}`}>{legal.email}</a></p>}
+  {slug==="privacidad" && <p><strong>{labels.controller}</strong> {legal.controller} · <a href={`mailto:${legal.email}`}>{legal.email}</a></p>}
   {paragraphs.map(paragraph=><p>{paragraph}</p>)}
-  {slug==="cookies" && optionalServices.length>0 && <p>Las preferencias se guardan en este navegador durante un máximo de {consentRetentionMonths} meses. Puedes cambiarlas desde el pie de página.</p>}
+  {slug==="cookies" && Astro.props.analytics && <p>Las preferencias se guardan en este navegador durante un máximo de {consentRetentionMonths} meses. Puedes cambiarlas desde el pie de página. Google Analytics 4 solo se activa si aceptas. El navegador guarda un identificador de analítica cuando das tu permiso para medir visitas e interacciones. Al retirarlo se detiene la medición y se elimina ese identificador, junto con las cookies de analítica anteriores accesibles desde esta web.</p>}
   {(slug==="cookies" || slug==="privacidad") && !!legal.services?.length && <section>
-    <h2>Servicios de terceros</h2>
+    <h2>{labels.thirdParty}</h2>
     <ul>{legal.services.map(service=><li><strong>{service.provider}</strong> · {service.purpose}
-      {service.storage && <p>Almacenamiento: {service.storage}</p>}
-      {service.duration && <p>Duración: {service.duration}</p>}
-      {service.privacyUrl && <a href={service.privacyUrl}>Privacidad de {service.provider}</a>}
+      {service.storage && <p>{labels.storage} · {service.storage}</p>}
+      {service.duration && <p>{labels.duration} · {service.duration}</p>}
+      {service.privacyUrl && <a href={service.privacyUrl}>{labels.privacy} · {service.provider}</a>}
     </li>)}</ul>
   </section>}
 </article>

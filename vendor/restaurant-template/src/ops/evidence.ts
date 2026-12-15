@@ -50,13 +50,24 @@ export async function recordDeploymentEvidence(
     process.env.PUBLICATION_TRACKING !== "true"
   )
     return;
+  const siteUrl = process.env.SITE_URL;
+  const siteBase = process.env.SITE_BASE;
+  const revisions = evidence(project, dataset, raw);
+  // A Pages configuration change can require deployment even on the same commit.
+  if (siteUrl && siteBase && revisions.length) {
+    revisions.push(
+      createHash("sha256").update(JSON.stringify(["pages-site", siteUrl, siteBase])).digest("hex"),
+    );
+    revisions.sort();
+  }
   await writeFile(
     ".publication-build.json",
     JSON.stringify({
       runId: process.env.GITHUB_RUN_ID,
       attempt: process.env.GITHUB_RUN_ATTEMPT,
       sha: process.env.GITHUB_SHA,
-      fingerprints: evidence(project, dataset, raw),
+      fingerprints: revisions,
+      ...(siteUrl && siteBase === "/" ? { siteUrl } : {}),
       ...(process.env.TEMPLATE_VERSION_TRACKING === "true"
         ? { template: await templateIdentity() }
         : {}),

@@ -1,3 +1,4 @@
+import { pageAvailabilitySchema, pageDisabled } from "./page-availability";
 import { z } from "zod";
 import {
   contentSchema,
@@ -24,7 +25,7 @@ function progressiveContent(
     throw new Error("Los slugs de páginas deben ser únicos.");
   const slugs = new Set(incoming.pages.map((page) => page.slug));
   const missing = requiredSlugs.filter((slug) => !slugs.has(slug));
-  if (!incoming.settings || !incoming.story || !slugs.has("inicio") || missing.length) {
+  if (!incoming.settings || (!incoming.story && !incoming.availability?.disabled.includes("route:restaurante")) || !slugs.has("inicio") || missing.length) {
     const base = contentSchema.parse(fallback);
     // Keep an entry point and any required routes until their CMS documents arrive.
 
@@ -46,6 +47,18 @@ export function resolvePublishedContent(
   } = {},
 ): ContentResult {
   const { publishedDocumentCount } = countSchema.parse(raw);
+  const input = raw as { pages?: unknown; availability?: unknown };
+  const availability = pageAvailabilitySchema.parse(input.availability ?? {});
+  const requiredSlugs = (options.requiredSlugs ?? []).filter((slug) => {
+    const target = Array.isArray(input.pages) ? input.pages.find((page) => page?.slug === slug) : undefined;
+    return !pageDisabled(target ?? {slug}, availability);
+  });
+  const retained = Array.isArray(input.pages) ? {
+    ...input,
+    // Apply availability before parsing the remaining pages. Keep the external snapshot untouched.
+    ...(availability.disabled.includes("route:restaurante") && !contentSchema.shape.story.safeParse((input as {story?:unknown}).story).success ? {story:null} : {}),
+    pages: input.pages.filter((page) => !page || !pageDisabled(page, availability)),
+  } : raw;
   if (publishedDocumentCount === 0) {
     if (!options.fallback)
       throw new Error(
@@ -60,10 +73,11 @@ export function resolvePublishedContent(
     };
   }
   const partial = options.allowSupplementalPages && options.fallback
-    ? progressiveContent(raw, options.fallback, options.requiredSlugs ?? [])
+    ? progressiveContent(retained, options.fallback, requiredSlugs)
     : null;
-  const content = partial ?? contentSchema.parse(raw);
-  for (const slug of options.requiredSlugs || [])
+  const content = partial ?? contentSchema.parse(retained);
+  if (!content.story && !availability.disabled.includes("route:restaurante")) throw new Error("Falta historia publicada.");
+  for (const slug of requiredSlugs)
     if (content.pages.filter((p) => p.slug === slug).length !== 1)
       throw new Error("Falta una página requerida por la instancia");
   if (new Set(content.pages.map((p) => p.slug)).size !== content.pages.length)
