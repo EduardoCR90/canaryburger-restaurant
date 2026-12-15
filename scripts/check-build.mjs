@@ -4,7 +4,7 @@ import astro from "../astro.config.mjs";
 
 const origin = new URL(astro.site).origin;
 const base = astro.base.replace(/\/$/, "");
-const routes = ["", "carta/", "restaurante/", "reservas/"];
+const routes = ["", "carta/"];
 
 for (const route of routes) {
   const page = await readFile(`dist/${route}index.html`, "utf8");

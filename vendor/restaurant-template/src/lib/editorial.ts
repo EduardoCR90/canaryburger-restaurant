@@ -1,3 +1,4 @@
+import { getPublishedPages } from "./pages";
 import type { Content } from "../types/content";
 export const originalDefaults = {
   composition: {
@@ -114,7 +115,7 @@ export function visibleEditorialLink(
   if (!link.href.startsWith("/")) return true;
   const route = link.href.split(/[?#]/)[0].replace(/^\/|\/$/g, "");
   const slug = route || "inicio";
-  return content.pages.some((p) => p.slug === slug && p.status === "published");
+  return getPublishedPages(content).some((p) => p.slug === slug);
 }
 
 export function sectionEnabled(page:Content['pages'][number],section:import('../types/visual').SectionName){return page.composition?.sections?.[section]!==false;}

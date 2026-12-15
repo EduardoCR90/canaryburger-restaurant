@@ -1,4 +1,6 @@
 ---
+import {dictionary,localeNames,openGraphLocales} from '../lib/i18n';
+import type {Language} from '../types/localization';
 import {siteCopy} from '../lib/editorial';
 import { ClientRouter, fade } from 'astro:transitions';
 import {getNavigation,getHomeHref,getPageBySlug} from '../lib/pages';
@@ -7,7 +9,7 @@ import { pathFor } from '../lib/paths';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import CookieConsent from '../components/CookieConsent.astro';
-import {optionalServices} from '../lib/consent';
+import {analyticsPage} from '../lib/analytics';
 import Footer from '../components/Footer.astro';
 import type { ContentResult } from '../types/content';
 interface Props { data: ContentResult; slug: string; pageOverride?:ContentResult['content']['pages'][number]; }
@@ -15,28 +17,40 @@ const { data, slug } = Astro.props;
 const { settings } = data.content;
 const page = Astro.props.pageOverride || getPageBySlug(data.content,slug)!;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const cmsSocialImage = data.source === 'sanity' ? page.seo.image || settings.socialImage : undefined;
+const post = slug.startsWith('blog/') ? data.content.posts.find(item=>`blog/${item.slug}`===slug) : undefined;
+const cmsSocialImage = data.source === 'sanity' || post ? page.seo.image || settings.socialImage : undefined;
 const fallback = data.presentation?.socialImage || {path:'/og-default.png',alt:'{name}',type:'image/png',width:1200,height:630};
 const socialImage = cmsSocialImage?.url || new URL(pathFor(fallback.path), Astro.site).href;
 const socialAlt = cmsSocialImage?.alt || fallback.alt.replaceAll('{name}',settings.name);
 const demo = data.source === 'demo' || settings.isFictional || canonical.hostname.endsWith('.example');
+const locale=data.content.locale ?? 'es';
+const copy=dictionary(locale);
+const alternatives=Object.entries(data.alternateRoutes ?? {}) as [Language,string][];
+const localized = alternatives.length>1;
+const analyticsId = data.analyticsEndpoint ? data.analyticsId : undefined;
+const analyticsRoute = analyticsId ? await analyticsPage(slug) : undefined;
+
 ---
 <!doctype html>
-<html lang="es" style={themeVariables(settings.theme)} data-theme={settings.theme.name} data-preset={settings.theme.preset} data-button={settings.theme.button} data-cards={settings.theme.cards} transition:animate="none">
+<html lang={locale} data-analytics-id={analyticsId} data-analytics-page={analyticsRoute} data-analytics-endpoint={analyticsId ? data.analyticsEndpoint : undefined} style={themeVariables(settings.theme)} data-theme={settings.theme.name} data-preset={settings.theme.preset} data-button={settings.theme.button} data-cards={settings.theme.cards} transition:animate="none">
 <head>
  <!-- Codificación y viewport primero; metadatos esenciales antes de recursos y scripts. -->
  <meta charset="UTF-8"/>
+ {analyticsId && <meta name="referrer" content="strict-origin"/>}
  <meta name="viewport" content="width=device-width, initial-scale=1"/>
  <title>{page.seo.title}</title>
  <meta name="description" content={page.seo.description}/>
  <link rel="canonical" href={canonical}/>
+ {localized && !demo && !page.noindex && alternatives.map(([language,path])=><link rel="alternate" hreflang={language} href={new URL(pathFor(path),Astro.site)}/>)}
+ {localized && !demo && !page.noindex && data.alternateRoutes?.es && <link rel="alternate" hreflang="x-default" href={new URL(pathFor(data.alternateRoutes.es),Astro.site)}/>}
+
  {(demo || page.noindex) && <meta name="robots" content="noindex, follow"/>}
  <meta name="theme-color" content={settings.theme.paper}/>
  <meta name="color-scheme" content="light"/>
 
  <!-- Siempre presentes en el HTML estático para los crawlers de redes sociales. -->
- <meta property="og:type" content="website"/>
- <meta property="og:locale" content="es_ES"/>
+ <meta property="og:type" content={post ? "article" : "website"}/>
+ <meta property="og:locale" content={openGraphLocales[locale]}/>
  <meta property="og:site_name" content={settings.name}/>
  <meta property="og:title" content={page.seo.title}/>
  <meta property="og:description" content={page.seo.description}/>
@@ -60,10 +74,16 @@ const demo = data.source === 'demo' || settings.isFictional || canonical.hostnam
  {!demo && <script type="application/ld+json" set:html={JSON.stringify({'@context':'https://schema.org','@type':'Restaurant',name:settings.name,address:settings.address,telephone:settings.phone,url:new URL(pathFor('/'),Astro.site).href}).replaceAll('<','\\u003c')}/>}
  <ClientRouter fallback="animate"/>
 </head><body id="top">
- <a class="skip-link" href="#contenido">Saltar al contenido</a>
+ <a class="skip-link" href="#contenido">{copy.skip}</a>
  <Header variant={settings.theme.header} signature={siteCopy(settings).signature} name={settings.name} links={getNavigation(data.content)} logo={settings.logo} homeHref={getHomeHref(data.content)}/>
- {data.source === 'demo' && <aside class="demo-notice">{data.warning || 'Proyecto de demostración · Restaurante y datos ficticios · Reservas no activas'}</aside>}
+ {localized && <nav class="language-switch wrap" aria-label={copy.localePicker}>
+   {alternatives.map(([language,path])=><a href={pathFor(path)} hreflang={language} lang={language}
+      aria-current={language===locale?'page':undefined}>{localeNames[language]}</a>)}
+ </nav>}
+ {data.source === 'demo' && <aside class="demo-notice">{data.warning || copy.demo}</aside>}
  <main id="contenido" transition:name="page-content" transition:animate={fade({ duration: '300ms' })}><slot/></main>
- <Footer content={data.content} homeHref={getHomeHref(data.content)}/>
- {optionalServices.length > 0 && <CookieConsent tenant={data.tenantKey || Astro.site?.hostname || "restaurant"}/>}
+ <Footer analytics={!!analyticsId} content={data.content} homeHref={getHomeHref(data.content)}/>
+ {analyticsId && <CookieConsent tenant={data.tenantKey || Astro.site?.hostname || "restaurant"}/>}
 </body></html>
+
+<style> .language-switch{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.45rem 1rem;margin-block:.6rem} .language-switch [aria-current=page]{font-weight:bold;text-decoration:underline} </style>

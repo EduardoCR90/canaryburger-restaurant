@@ -1,50 +1,46 @@
 ---
-import {optionalServices} from "../lib/consent";
+import {uiCopy} from "../lib/i18n";
+import type {Language} from "../types/localization";
+
 interface Props { tenant: string; }
 const {tenant}=Astro.props;
+const locale=(Astro.locals as {locale?:Language}).locale ?? "es";
+const labels=uiCopy(locale);
+const explanation={
+  es:"Si aceptas, mediremos visitas y acciones como abrir la carta. Guardaremos un identificador de analítica en este navegador. Puedes retirarlo desde el pie de página.",
+  en:"If you accept, we measure visits and actions such as opening the menu. We store an analytics identifier in this browser. You can withdraw consent in the footer.",
+  de:"Mit Ihrer Einwilligung messen wir Besuche und Aktionen wie das Öffnen der Karte. Ein Analysekennzeichen wird im Browser gespeichert. Sie können Ihre Einwilligung in der Fußzeile widerrufen.",
+  fr:"Si vous acceptez, nous mesurons les visites et les actions, comme l’ouverture du menu. Un identifiant de mesure est enregistré dans ce navigateur. Vous pouvez retirer votre accord dans le pied de page.",
+  it:"Con il consenso misuriamo visite e azioni, come l’apertura del menù. Un identificatore è salvato nel browser. Puoi revocare il consenso nel piè di pagina.",
+  pt:"Se aceitar, medimos visitas e ações, como abrir a ementa. Guardamos um identificador de análise no navegador. Pode retirar o consentimento no rodapé.",
+}[locale];
 ---
-{optionalServices.length>0 && <div data-cookie-consent={tenant} transition:persist>
+<div data-cookie-consent={tenant}>
   <dialog aria-labelledby="cookie-title">
     <form>
-      <h2 id="cookie-title">Preferencias de cookies</h2>
-      <p>Las tecnologías necesarias están activas. Tú decides si permites las opcionales.</p>
+      <h2 id="cookie-title">{labels.cookieTitle}</h2>
+      <p>{labels.cookieIntro}</p>
+      <p>{explanation}</p>
       <fieldset>
-        <legend>Finalidades</legend>
+        <legend>{labels.purposes}</legend>
         <label><input type="checkbox" checked disabled /> Necesarias</label>
-        <label><input name="preferences" type="checkbox" /> Preferencias</label>
-        <label><input name="analytics" type="checkbox" /> Analítica</label>
-        <label><input name="marketing" type="checkbox" /> Marketing</label>
+        <label><input name="analytics" type="checkbox" /> Google Analytics</label>
       </fieldset>
       <div class="cookie-actions">
-        <button type="submit" value="reject">Rechazar todas</button>
-        <button type="submit" value="accept">Aceptar todas</button>
-        <button type="submit" value="custom">Guardar preferencias</button>
+        <button type="submit" value="reject">{labels.reject}</button>
+        <button type="submit" value="accept">{labels.accept}</button>
+        <button type="submit" value="custom">{labels.save}</button>
       </div>
     </form>
   </dialog>
-</div>}
+</div>
 <script>
-  import {accepted, rejected, purposes, consentVersion, googleSignals, readConsent, writeConsent, optionalServices,type Choices} from "../lib/consent";
-  const active = new Set<string>();
-  const hasGoogle = optionalServices.some(service=>service.google);
+  import {rejected, readConsent, writeConsent, type Choices} from "../lib/consent";
+  import {applyAnalytics} from "../lib/analytics-browser";
   let current: Choices = rejected;
-  const google = (action: "default"|"update", choices: Choices) => {
-    if (!hasGoogle) return;
-    const googleWindow = window as Window & {dataLayer?: unknown[]};
-    googleWindow.dataLayer ||= [];
-    function push(..._args: unknown[]) { googleWindow.dataLayer?.push(arguments); }
-    push("consent", action, googleSignals(choices));
-  };
-  if (hasGoogle) google("default", rejected);
   const apply = (choices: Choices) => {
     current=choices;
-    google("update", choices);
-    for(const service of optionalServices) {
-      if(choices[service.purpose] && !active.has(service.id)) {
-        service.start();
-        active.add(service.id);
-      } else if(!choices[service.purpose] && active.delete(service.id)) service.stop();
-    }
+    applyAnalytics(choices.analytics);
   };
   const init = () => {
     const host=document.querySelector<HTMLElement>("[data-cookie-consent]");
@@ -53,21 +49,21 @@ const {tenant}=Astro.props;
     const dialog=host.querySelector("dialog")!;
     const form=dialog.querySelector("form")!;
     const key=`restaurant-consent:${location.host}:${host.dataset.cookieConsent}`;
-    const version=consentVersion(optionalServices);
+    const version="ga4-private:" + document.documentElement.dataset.analyticsId;
     let storage: Storage | undefined;
     try { storage=window.localStorage; } catch { /* Do not load optional services. */ }
     const saved=storage ? readConsent(storage,key,version,Date.now()) : null;
     const open=()=> {
-      for(const purpose of purposes) (form.elements.namedItem(purpose) as HTMLInputElement).checked=current[purpose];
+      (form.elements.namedItem("analytics") as HTMLInputElement).checked=current.analytics;
       if(!dialog.open) dialog.showModal();
     };
     if(saved) apply(saved);
-    else open();
+    else { apply(rejected); open(); }
     form.addEventListener("submit",event=>{
       event.preventDefault();
       const value=event.submitter instanceof HTMLButtonElement ? event.submitter.value : "custom";
-      const choice=value==="accept"?accepted:value==="reject"?rejected:
-        Object.fromEntries(purposes.map(p=>[p,(form.elements.namedItem(p) as HTMLInputElement).checked])) as Choices;
+      const choice={...rejected, analytics:value==="accept" ||
+        (value==="custom" && (form.elements.namedItem("analytics") as HTMLInputElement).checked)};
       if(storage) writeConsent(storage,key,version,choice,Date.now());
       apply(choice);
       dialog.close();
@@ -77,15 +73,23 @@ const {tenant}=Astro.props;
     if(event.target instanceof Element && event.target.closest("[data-open-cookie-consent]")) {
       const dialog=document.querySelector<HTMLDialogElement>("[data-cookie-consent] dialog");
       if(dialog && !dialog.open) {
-        for(const purpose of purposes) {
-          const field=dialog.querySelector<HTMLInputElement>(`[name="${purpose}"]`);
-          if(field) field.checked=current[purpose];
-        }
+        const field=dialog.querySelector<HTMLInputElement>('[name="analytics"]');
+        if(field) field.checked=current.analytics;
         dialog.showModal();
       }
     }
   });
   document.addEventListener("astro:page-load",init);
+  window.addEventListener("storage", event => {
+    if (event.key?.startsWith("restaurant-consent:" + location.host + ":")) {
+      const host = document.querySelector<HTMLElement>("[data-cookie-consent]");
+      if (host) {
+        delete host.dataset.ready;
+        apply(rejected);
+        // Re-evaluate the saved decision on the next navigation or reload.
+      }
+    }
+  });
 </script>
 <style>
   dialog{max-width:min(36rem,calc(100vw - 2rem));padding:1.5rem;color:var(--ink);background:var(--paper);border:1px solid var(--ink)}

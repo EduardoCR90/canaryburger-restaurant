@@ -16,6 +16,7 @@ export async function reportDeployment(
     throw new Error("Invalid phase");
   let fingerprints = [];
   let template;
+  let siteUrl;
   if (phase !== "building") {
     try {
       const data = JSON.parse(await read(".publication-build.json", "utf8"));
@@ -31,6 +32,8 @@ export async function reportDeployment(
       )
         throw new Error("Evidence mismatch");
       fingerprints = data.fingerprints;
+      if (phase === "succeeded" && typeof data.siteUrl === "string")
+        siteUrl = data.siteUrl;
       if (
         env.TEMPLATE_VERSION_TRACKING === "true" &&
         ["ready", "succeeded"].includes(phase)
@@ -82,6 +85,7 @@ export async function reportDeployment(
       phase,
       fingerprints,
       ...(template ? { template } : {}),
+      ...(siteUrl ? { siteUrl } : {}),
     }),
     signal: AbortSignal.timeout(20000),
     redirect: "error",

@@ -1,15 +1,19 @@
 ---
+import { uiCopy } from "../lib/i18n";
+import type { Language } from "../types/localization";
 import {legalPublicationReady,legalRoutes} from '../types/legal';
-import {optionalServices} from '../lib/consent';
 import {resolveVariant} from '../types/visual';
 import {siteCopy} from '../lib/editorial';
 import EditorialLink from './EditorialLink.astro';
-import { pathFor } from '../lib/paths';
+import { localizedPath } from '../lib/paths';
 import type { Content } from '../types/content';
-interface Props { content:Content; homeHref?:string; }
+interface Props { analytics?: boolean; content:Content; homeHref?:string; }
 const {content,homeHref} = Astro.props;
 const {settings}=content;
 const copy=siteCopy(settings).footer;
+const pathFor=(path:string)=>localizedPath(path, Astro.locals);
+const locale=(Astro.locals as {locale?:Language}).locale ?? "es";
+
 ---
 <footer data-variant={resolveVariant('footer',settings.theme.footer)} class="site-footer wrap">
  <div class="footer-top"><a class="wordmark" href={homeHref ? pathFor(homeHref) : undefined} data-astro-prefetch>{settings.name}</a><p>{settings.tagline}<br/>{copy.line}</p><EditorialLink content={content} link={copy.link}/></div>
@@ -17,14 +21,14 @@ const copy=siteCopy(settings).footer;
    {!settings.isFictional && <address>{settings.address}<br/><a href={`mailto:${settings.email}`}>{settings.email}</a>
      {settings.phone && <><br/><a href={`tel:${settings.phone.replace(/[^+0-9]/g,'')}`}>{settings.phone}</a></>}
    </address>}
-   {!settings.isFictional && settings.hours.length > 0 && <ul aria-label="Horarios">
+   {!settings.isFictional && settings.hours.length > 0 && <ul aria-label={uiCopy(locale).hours}>
      {settings.hours.map(period=><li>{period.days} · {period.time}</li>)}
    </ul>}
-   {(optionalServices.length>0 || (content.legal && legalPublicationReady(content.legal))) &&
-     <nav aria-label="Legal y privacidad">
+   {(Astro.props.analytics || (content.legal && legalPublicationReady(content.legal))) &&
+     <nav aria-label={uiCopy(locale).legal}>
        {content.legal && legalPublicationReady(content.legal) && Object.entries(legalRoutes).map(([slug,page])=>
          <a href={pathFor('/'+slug+'/')}>{page.title}</a>)}
-       {optionalServices.length>0 && <button type="button" data-open-cookie-consent>Configurar cookies</button>}
+       {Astro.props.analytics && <button type="button" data-open-cookie-consent>{uiCopy(locale).cookieSettings}</button>}
      </nav>}
  </div>
  <div class="footer-bottom"><span>© {new Date().getFullYear()} {settings.name}</span><a href="#top">{copy.backToTop} ↑</a></div>

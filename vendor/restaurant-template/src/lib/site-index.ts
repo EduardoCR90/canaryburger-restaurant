@@ -1,12 +1,11 @@
 import type { ContentResult } from "../types/content";
-import {getPublishedPages} from "./pages";
+import {staticRestaurantRoutes} from "./pages";
 import {pathFor} from "./paths";
-import {routeForSlug} from "../types/routes";
 
 export function indexableUrls(data: ContentResult, site: URL): string[] {
   if(data.source!=="sanity" || data.content.settings.isFictional) return [];
-  return getPublishedPages(data.content).filter(page=>!page.noindex)
-    .map(page=>new URL(pathFor(routeForSlug(page.slug)),site).href);
+  return staticRestaurantRoutes(data).filter(route=>!route.props.page.noindex)
+    .map(route=>new URL(pathFor(route.path),site).href);
 }
 export function sitemap(data: ContentResult, site: URL): Response {
   const urls=indexableUrls(data,site);

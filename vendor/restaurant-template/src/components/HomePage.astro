@@ -27,6 +27,6 @@ const featured = dishes.filter(d => d.featured && d.available && d.visible && da
  <FeaturedDishes dishes={featured} variant={settings.theme.featured}/>
  {featured.length === 0 && <p class="empty-state">{copy.featured.empty}</p>}
  </section>}
- {sectionEnabled(page,'storyPreview') && <section class="story-preview"><div class="story-image">{story.image && <Photo image={story.image}/>}</div><div class="story-copy"><p class="eyebrow">{copy.storyPreview.eyebrow}</p><h2 class="preserve-lines">{story.title}</h2><p>{story.body}</p><EditorialLink content={data.content} link={copy.storyPreview.link}/></div></section>}
+ {story && sectionEnabled(page,'storyPreview') && <section class="story-preview"><div class="story-image">{story.image && <Photo image={story.image}/>}</div><div class="story-copy"><p class="eyebrow">{copy.storyPreview.eyebrow}</p><h2 class="preserve-lines">{story.title}</h2><p>{story.body}</p><EditorialLink content={data.content} link={copy.storyPreview.link}/></div></section>}
  {sectionEnabled(page,'reservation') && <ReservationCTA content={data.content}/>}
 
