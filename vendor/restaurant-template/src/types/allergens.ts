@@ -15,3 +15,10 @@ export const allergens = {
   molluscs: "Moluscos",
 } as const;
 export const allergenCodes = Object.keys(allergens) as (keyof typeof allergens)[];
+
+export function dishAllergenLabels(
+  codes: readonly (keyof typeof allergens)[] | undefined,
+  details: readonly string[],
+): string[] {
+  return [...new Set([...(codes ?? []).map(code => allergens[code]), ...details])];
+}
