@@ -1,0 +1,245 @@
+---
+import BaseLayout from '@restaurant-platform/astro-template/layouts/BaseLayout.astro';
+import PageIntro from '@restaurant-platform/astro-template/components/PageIntro.astro';
+import { getMenu, getPublishedPages } from '@restaurant-platform/astro-template/lib/pages';
+import { routeForSlug } from '@restaurant-platform/astro-template/types/routes';
+import { siteCopy, sectionEnabled } from '@restaurant-platform/astro-template/lib/editorial';
+import { dictionary } from '@restaurant-platform/astro-template/lib/i18n';
+import { dishAllergenLabels } from '@restaurant-platform/astro-template/types/allergens';
+import { formatPrice } from '@restaurant-platform/astro-template/lib/format';
+import type { ContentResult } from '@restaurant-platform/astro-template/types/content';
+import { categoryAnchor, categoryIndex, fullMenu } from '../lib/menu-categories.mjs';
+
+interface Props {
+  data: ContentResult;
+  page: ContentResult['content']['pages'][number];
+  anchors: Record<string, string>;
+}
+const { data, page, anchors } = Astro.props;
+const { content } = data;
+const locale = content.locale ?? 'es';
+Object.assign(Astro.locals, {
+  locale,
+  localizedPaths: new Set(getPublishedPages(content).map((item) => routeForSlug(item.slug))),
+  primaryPaths: new Set(data.primaryPaths),
+});
+const copy = siteCopy(content.settings).menu;
+const labels = locale === 'en'
+  ? {categories: 'Categories', back: 'All categories', all: 'View full menu', menu: 'Full menu'}
+  : {categories: 'Categorías', back: 'Todas las categorías', all: 'Ver toda la carta', menu: 'Carta completa'};
+const { categories, dishes } = getMenu(content);
+const groups = categories.map((category) => {
+  const items = dishes.filter((dish) => dish.categoryId === category._id);
+  return {
+    category, items,
+    anchor: anchors[category._id] ?? categoryAnchor(category),
+    legacy: 'categoria-' + category._id,
+    cover: items.find((dish) => dish.available && dish.image)?.image ?? items.find((dish) => dish.image)?.image,
+  };
+});
+
+function thumbnail(source: string, width: number) {
+  const url = new URL(source);
+  if (['cdn.sanity.io', 'images.unsplash.com'].includes(url.hostname)) {
+    url.searchParams.set('w', String(width));
+    url.searchParams.set('auto', 'format');
+    url.searchParams.set('fit', 'max');
+  }
+  return url.href;
+}
+---
+
+<BaseLayout {data} slug={page.slug}>
+  <div class="canary-menu-intro"><PageIntro {...page}/></div>
+  {sectionEnabled(page, 'menu') && (
+    <div class="canary-menu wrap" data-category-menu>
+      <section id={categoryIndex} data-menu-index aria-labelledby="menu-category-title">
+        <div class="menu-index-heading">
+          <h2 id="menu-category-title" tabindex="-1">{labels.categories}</h2>
+          {groups.length > 0 && <a class="canary-menu-action show-menu" href={'#' + fullMenu} data-menu-link>{labels.all}</a>}
+        </div>
+        {groups.length > 0 && (
+          <nav aria-labelledby="menu-category-title">
+            <ul class="category-grid">
+              {groups.map(({category, anchor, cover}) => (
+                <li>
+                  <a class:list={['category-tile', { 'text-only': !cover }]} href={'#' + anchor} data-menu-link>
+                    {cover && <img src={thumbnail(cover.url, 400)} srcset={`${thumbnail(cover.url, 240)} 240w, ${thumbnail(cover.url, 400)} 400w, ${thumbnail(cover.url, 640)} 640w`} sizes="(max-width: 720px) 44vw, 260px" alt="" width="400" height="250" loading="lazy" decoding="async" />}
+                    <span class="category-label">
+                      <span>{category.name}</span>
+                      <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        {groups.length === 0 && <p>{copy.emptyMenu}</p>}
+      </section>
+      {groups.length > 0 && (
+        <div id={fullMenu} class="menu-results" data-menu-results>
+          <a class="canary-menu-action change-category" href={'#' + categoryIndex} data-menu-link>
+            <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M19 12H5m6 6-6-6 6-6"/></svg>
+            {labels.back}
+          </a>
+          <h2 data-full-menu-title tabindex="-1">{labels.menu}</h2>
+          {groups.map(({category, anchor, legacy, items}) => (
+            <section class="category-section" id={anchor} data-category-id={category._id} aria-labelledby={anchor + '-title'}>
+              <span id={legacy} class="legacy-anchor" aria-hidden="true"></span>
+              <h2 id={anchor + '-title'} tabindex="-1">{category.name}</h2>
+              {category.note && <p class="category-note">{category.note}</p>}
+              {items.map((dish) => {
+                const allergens = dishAllergenLabels(dish.allergenCodes, dish.allergens);
+                return (
+                  <article class:list={['canary-dish', { unavailable: !dish.available }]}>
+                    {dish.image && (
+                      <div class="dish-photo-frame">
+                        <img src={thumbnail(dish.image.url, 320)} srcset={`${thumbnail(dish.image.url, 160)} 160w, ${thumbnail(dish.image.url, 240)} 240w, ${thumbnail(dish.image.url, 400)} 400w`} sizes="(max-width: 720px) 80px, 152px" alt={dish.image.alt} width="160" height="135" loading="lazy" decoding="async" />
+                      </div>
+                    )}
+                    <div class="dish-details">
+                      <div class="dish-heading"><h3>{dish.name}</h3><span class="price">{formatPrice(dish.price)}</span></div>
+                      <p>{dish.description}</p>
+                      <small>{allergens.length ? `${dictionary(locale).allergens}: ${allergens.join(', ')}` : copy.noAllergens}{!dish.available && ` · ${copy.unavailable}`}</small>
+                    </div>
+                  </article>
+                );
+              })}
+              {items.length === 0 && <p class="category-note">{copy.emptyCategory}</p>}
+              <a class="canary-menu-action end-category" href={'#' + categoryIndex} data-menu-link>{labels.back}</a>
+            </section>
+          ))}
+          <p class="menu-note">{copy.disclaimer}</p>
+          <a class="canary-menu-action end-menu" href={'#' + categoryIndex} data-menu-link>{labels.back}</a>
+        </div>
+      )}
+    </div>
+  )}
+</BaseLayout>
+
+<script>
+  import { categoryIndex, menuDestination } from '../lib/menu-categories.mjs';
+
+  let mounted: HTMLElement | null = null;
+  let controller: AbortController | undefined;
+  function mountMenu() {
+    const root = document.querySelector<HTMLElement>('[data-category-menu]');
+    if (root === mounted) return;
+    controller?.abort();
+    mounted = root;
+    if (!root) return;
+
+    const index = root.querySelector<HTMLElement>('[data-menu-index]')!;
+    const results = root.querySelector<HTMLElement>('[data-menu-results]');
+    if (!results) return;
+    const allTitle = results.querySelector<HTMLElement>('[data-full-menu-title]')!;
+    const sections = Array.from(results.querySelectorAll<HTMLElement>('[data-category-id]'));
+    const destinations = sections.map((section) => ({ id: section.dataset.categoryId!, anchor: section.id }));
+    const languageLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.language-switch a[hreflang]'));
+    controller = new AbortController();
+    const options = { signal: controller.signal };
+    let lastHash: string | undefined;
+    let lastCategory: string | undefined;
+
+    function display(moveFocus: boolean) {
+      const hash = window.location.hash;
+      if (hash === lastHash) return;
+      lastHash = hash;
+      const destination = menuDestination(hash, destinations);
+      // Leave other native anchors, such as the skip link, alone.
+      if (!destination && root!.dataset.view) return;
+      const view = destination?.view ?? 'categories';
+      const selected = sections.find((section) => section.dataset.categoryId === destination?.id);
+      root!.dataset.view = view;
+      index.hidden = view !== 'categories';
+      results!.hidden = view === 'categories';
+      allTitle.hidden = view !== 'all';
+      sections.forEach((section) => { section.hidden = view === 'category' && section !== selected; });
+      const languageHash = selected ? '#' + selected.id : view === 'all' ? hash : '';
+      languageLinks.forEach((link) => { link.hash = languageHash; });
+
+      if (moveFocus) {
+        const heading = selected?.querySelector<HTMLElement>('h2') ?? allTitle;
+        const previousTile = [...index.querySelectorAll<HTMLAnchorElement>('[data-menu-link]')]
+          .find((link) => link.hash === '#' + lastCategory);
+        const focus = view === 'categories' ? previousTile ?? index.querySelector('h2') : heading;
+        (focus as HTMLElement | null)?.focus({ preventScroll: true });
+        (view === 'categories' ? index : results)!.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+      if (selected) lastCategory = selected.id;
+    }
+
+    root.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element) || event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest<HTMLAnchorElement>('a[data-menu-link]');
+      if (!link || !menuDestination(link.hash, destinations)) return;
+      event.preventDefault();
+      if (link.hash !== window.location.hash) {
+        const next = new URL(window.location.href);
+        next.hash = link.hash;
+        history.pushState(history.state, '', next);
+      }
+      display(true);
+    }, options);
+    window.addEventListener('popstate', () => display(true), options);
+    window.addEventListener('hashchange', () => display(true), options);
+    display(Boolean(location.hash && location.hash !== '#' + categoryIndex));
+  }
+  document.addEventListener('astro:page-load', mountMenu);
+  mountMenu();
+</script>
+
+<style>
+  .canary-menu, .canary-menu-intro { max-width: 72rem; margin-inline: auto; }
+  .canary-menu-intro :global(.page-intro) { padding-block: clamp(1.75rem, 5vw, 3.75rem) 1.65rem; }
+  .canary-menu-intro :global(h1) { margin-block: .4rem .8rem; }
+  .canary-menu-intro :global(.intro-copy) { margin-inline: 0; max-width: 44ch; }
+  .canary-menu { padding-block: 0 3.5rem; }
+  .canary-menu [hidden] { display: none !important; }
+  [data-menu-index], .menu-results, .category-section, .legacy-anchor { scroll-margin-block-start: 1.5rem; }
+  .menu-index-heading { display: flex; align-items: center; justify-content: space-between; gap: .45rem 1rem; flex-wrap: wrap; margin-block-end: .85rem; }
+  [data-menu-index] h2 { font-size: clamp(1.35rem, 3vw, 1.65rem); margin: 0; }
+  .category-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; padding: 0; margin: 0; list-style: none; }
+  .category-tile { display: grid; grid-template-rows: auto 1fr; height: 100%; color: var(--ink); text-decoration: none; border: 1px solid var(--line); background: var(--paper); overflow: hidden; }
+  .category-label { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 3.4rem; padding: .65rem .75rem; font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+  .category-label svg { flex: none; color: var(--rust); }
+  .category-tile img { width: 100%; height: auto; aspect-ratio: 8/5; object-fit: cover; }
+  .category-tile.text-only .category-label { min-height: 5rem; }
+  .category-tile:hover { border-color: var(--rust); }
+  .category-tile:hover .category-label > span { text-decoration: underline; text-underline-offset: .2em; }
+  .canary-menu-action { display: inline-flex; gap: .45rem; align-items: center; min-height: 44px; font-weight: 650; text-underline-offset: .25em; color: var(--ink); }
+  .show-menu { border: 1px solid var(--ink); padding: .45rem .7rem; font-size: .85rem; text-decoration: none; }
+  .show-menu:is(:hover, :focus-visible) { color: var(--paper); background: var(--ink); }
+  .canary-menu :is(a, h2):focus-visible { outline: 2px solid var(--rust); outline-offset: 3px; }
+  .change-category { margin-block-end: 1rem; }
+  .menu-results { margin-block-start: 2rem; scroll-margin-block-start: 0; padding-block-start: .5rem; }
+  [data-view] .menu-results { margin-block-start: 0; }
+  .legacy-anchor { display: block; height: 0; }
+  .category-section { padding-block: 1rem 2rem; }
+  .category-section h2, [data-full-menu-title] { margin-block: 0 1rem; font-size: clamp(1.7rem, 4vw, 2.4rem); }
+  .category-note, .menu-note { color: var(--muted); margin-block: .5rem 1rem; }
+  .canary-dish { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr); gap: 1rem; align-items: start; padding-block: 1rem; border-block-start: 1px solid var(--line); }
+  .canary-dish:not(:has(> .dish-photo-frame)) { grid-template-columns: minmax(0, 1fr); }
+  .dish-photo-frame { position: relative; width: 100%; aspect-ratio: 6/5; overflow: hidden; }
+  .dish-photo-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .dish-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .45rem 1rem; flex-wrap: wrap; margin: 0; }
+  .dish-heading h3 { font-size: clamp(1.1rem, 2.5vw, 1.35rem); }
+  .dish-details p { margin-block: .4rem .3rem; overflow-wrap: anywhere; }
+  .dish-details small { color: var(--muted); display: block; }
+  .end-category { display: none; }
+  [data-view="category"] .end-category { display: inline-flex; }
+  [data-view="category"] .end-menu { display: none; }
+
+  @media (max-width: 720px) {
+    .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+    .canary-dish { grid-template-columns: minmax(0, 5rem) minmax(0, 1fr); gap: .75rem; }
+    .dish-photo-frame { aspect-ratio: 1; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-view="category"] .category-section:not([hidden]), [data-view="all"] .menu-results, [data-view="categories"] [data-menu-index] { animation: menu-reveal 180ms ease-out; }
+    @keyframes menu-reveal { from { opacity: .25; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  }
+</style>
