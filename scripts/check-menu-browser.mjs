@@ -108,14 +108,16 @@ try {
     await page.close();
   }
 
-  const basic = await browser.newPage({ javaScriptEnabled: false, viewport: {width: 390, height: 850}, ignoreHTTPSErrors: true });
+  const basic = await browser.newPage({ javaScriptEnabled: false, reducedMotion: 'reduce', viewport: {width: 390, height: 850}, ignoreHTTPSErrors: true });
   await basic.goto(new URL('carta/', base).href);
   assert.ok(await basic.locator('[data-category-id]:visible').count());
   const old = await basic.locator('.legacy-anchor').first().getAttribute('id');
   await basic.goto(new URL('carta/#' + old, base).href);
   assert.ok(await basic.locator('[data-category-id]:visible').count());
-  await basic.getByRole('link', {name:'Ver toda la carta'}).click();
-  assert.equal(new URL(basic.url()).hash, '#toda-la-carta');
+  const full = basic.getByRole('link', { name: 'Ver toda la carta' });
+  await full.focus();
+  await full.press('Enter');
+  await basic.waitForURL(new URL('carta/#toda-la-carta', base).href);
   console.log('Carta verificada a 320, 390, 768 y 1440 px, teclado, atrás/adelante, referencias antiguas y acceso sin JavaScript.');
 } finally {
   await browser.close();
