@@ -18,7 +18,8 @@ const block = blockSchemas.menuSection.safeParse(menuBlock).data;
 const standardMenu = menuBlock == null || (
   !otherBlocks.length && block &&
   block.enabled !== false && !block.featuredOnly && !block.title &&
-  block.variant === "editorial" && !block.categoryIds.length && !block.dishIds.length
+  (block.variant === "editorial" || data.source === "demo") &&
+  !block.categoryIds.length && !block.dishIds.length
 );
 ---
 
