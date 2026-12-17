@@ -1,17 +1,31 @@
 ---
+import CanaryMenu from "../components/CanaryMenu.astro";
+import { categoryAnchor } from "../lib/menu-categories.mjs";
 import { getContent } from "../lib/content";
+import { blockSchemas } from "@restaurant-platform/astro-template/types/blocks";
 import { staticRestaurantRoutes } from "@restaurant-platform/astro-template/lib/pages";
 import RestaurantPage from "@restaurant-platform/astro-template/components/RestaurantPage.astro";
 
 export async function getStaticPaths() {
   const data = await getContent();
-  return staticRestaurantRoutes(data).map(({params,props})=>({params,props}));
+  const anchors = Object.fromEntries(data.content.categories.map((item) => [item._id, categoryAnchor(item)]));
+  return staticRestaurantRoutes(data).map(({params,props})=>({params,props:{...props,anchors}}));
 }
 
-const { data, page } = Astro.props;
+const { data, page, anchors } = Astro.props;
+const [menuBlock, ...otherBlocks] = page.blocks ?? [];
+const block = blockSchemas.menuSection.safeParse(menuBlock).data;
+const standardMenu = menuBlock == null || (
+  !otherBlocks.length && block &&
+  block.enabled !== false && !block.featuredOnly && !block.title &&
+  (block.variant === "editorial" || data.source === "demo") &&
+  !block.categoryIds.length && !block.dishIds.length
+);
 ---
 
-<RestaurantPage data={data} page={page} />
+{page.slug === "carta" && standardMenu
+  ? <CanaryMenu {data} {page} {anchors} />
+  : <RestaurantPage {data} {page} />}
 
 <style is:global>
   /* The editable footer line already carries the showcase disclosure. */

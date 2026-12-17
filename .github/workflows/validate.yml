@@ -71,3 +71,14 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run check:build
+      - name: Validate menu navigation with Chromium
+        if: github.repository == 'EduardoCR90/canaryburger-restaurant'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/menu-browser" playwright@1.56.1 --no-save --ignore-scripts --no-audit --no-fund
+          PLAYWRIGHT_MODULE="file://$RUNNER_TEMP/menu-browser/node_modules/playwright/index.mjs" CHROME_BIN=/usr/bin/google-chrome MENU_TEST_SCREENSHOTS=review node scripts/check-menu-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: github.repository == 'EduardoCR90/canaryburger-restaurant'
+        with:
+          name: carta-canaryburger
+          path: review/
+          retention-days: 7
