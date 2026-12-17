@@ -110,7 +110,6 @@ function thumbnail(source: string, width: number) {
               <a class="canary-menu-action end-category" href={'#' + categoryIndex} data-menu-link>{labels.back}</a>
             </section>
           ))}
-          <p class="menu-note">{copy.disclaimer}</p>
           <a class="canary-menu-action end-menu" href={'#' + categoryIndex} data-menu-link>{labels.back}</a>
         </div>
       )}
@@ -219,7 +218,7 @@ function thumbnail(source: string, width: number) {
   .legacy-anchor { display: block; height: 0; }
   .category-section { padding-block: 1rem 2rem; }
   .category-section h2, [data-full-menu-title] { margin-block: 0 1rem; font-size: clamp(1.7rem, 4vw, 2.4rem); }
-  .category-note, .menu-note { color: var(--muted); margin-block: .5rem 1rem; }
+  .category-note { color: var(--muted); margin-block: .5rem 1rem; }
   .canary-dish { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr); gap: 1rem; align-items: start; padding-block: 1rem; border-block-start: 1px solid var(--line); }
   .canary-dish:not(:has(> .dish-photo-frame)) { grid-template-columns: minmax(0, 1fr); }
   .dish-photo-frame { position: relative; width: 100%; aspect-ratio: 6/5; overflow: hidden; }
