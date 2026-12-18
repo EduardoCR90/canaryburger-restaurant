@@ -1,0 +1,12 @@
+---
+import type { RichList } from '../../lib/rich-text';
+import RichParagraph from './RichParagraph.astro';
+interface Props { group: RichList }
+const { group } = Astro.props;
+const List = group.list;
+---
+<List>{group.items.map(({paragraph, lists}) =>
+  <RichParagraph {paragraph} inList>
+    {lists.map(nested => <Astro.self group={nested}/>)}
+  </RichParagraph>
+)}</List>

@@ -1,5 +1,5 @@
 ---
-interface Props { eyebrow: string; title: string; intro: string; }
-const { eyebrow, title, intro } = Astro.props;
+interface Props { eyebrow: string; title: string; intro: string; menu?: boolean; }
+const { eyebrow, title, intro, menu } = Astro.props;
 ---
-<section class="page-intro wrap"><p class="eyebrow">{eyebrow}</p><h1 class="preserve-lines">{title}</h1><p class="intro-copy">{intro}</p></section>
+<section class:list={['page-intro', 'wrap', { 'menu-intro': menu }]}><p class="eyebrow">{eyebrow}</p><h1 class="preserve-lines">{title}</h1><p class="intro-copy">{intro}</p></section>

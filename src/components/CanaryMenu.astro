@@ -118,7 +118,8 @@ function thumbnail(source: string, width: number) {
 </BaseLayout>
 
 <script>
-  import { categoryIndex, menuDestination } from '../lib/menu-categories.mjs';
+  import { navigate } from 'astro:transitions/client';
+  import { categoryIndex, fullMenu, menuDestination } from '../lib/menu-categories.mjs';
 
   let mounted: HTMLElement | null = null;
   let controller: AbortController | undefined;
@@ -135,15 +136,14 @@ function thumbnail(source: string, width: number) {
     const allTitle = results.querySelector<HTMLElement>('[data-full-menu-title]')!;
     const sections = Array.from(results.querySelectorAll<HTMLElement>('[data-category-id]'));
     const destinations = sections.map((section) => ({ id: section.dataset.categoryId!, anchor: section.id }));
-    const languageLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.language-switch a[hreflang]'));
     controller = new AbortController();
     const options = { signal: controller.signal };
     let lastHash: string | undefined;
     let lastCategory: string | undefined;
 
-    function display(moveFocus: boolean) {
+    function display(moveFocus: boolean, refresh = false) {
       const hash = window.location.hash;
-      if (hash === lastHash) return;
+      if (hash === lastHash && !refresh) return;
       lastHash = hash;
       const destination = menuDestination(hash, destinations);
       // Leave other native anchors, such as the skip link, alone.
@@ -155,8 +155,7 @@ function thumbnail(source: string, width: number) {
       results!.hidden = view === 'categories';
       allTitle.hidden = view !== 'all';
       sections.forEach((section) => { section.hidden = view === 'category' && section !== selected; });
-      const languageHash = selected ? '#' + selected.id : view === 'all' ? hash : '';
-      languageLinks.forEach((link) => { link.hash = languageHash; });
+      root!.dataset.languageHash = selected?.id ?? (view === 'all' ? fullMenu : '');
 
       if (moveFocus) {
         const heading = selected?.querySelector<HTMLElement>('h2') ?? allTitle;
@@ -169,18 +168,14 @@ function thumbnail(source: string, width: number) {
       if (selected) lastCategory = selected.id;
     }
 
-    root.addEventListener('click', (event) => {
+    root.addEventListener('click', async (event) => {
       if (!(event.target instanceof Element) || event.defaultPrevented || event.button !== 0 ||
           event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = event.target.closest<HTMLAnchorElement>('a[data-menu-link]');
       if (!link || !menuDestination(link.hash, destinations)) return;
       event.preventDefault();
-      if (link.hash !== window.location.hash) {
-        const next = new URL(window.location.href);
-        next.hash = link.hash;
-        history.pushState(history.state, '', next);
-      }
-      display(true);
+      if (link.hash !== window.location.hash) await navigate(link.href, {sourceElement:link});
+      requestAnimationFrame(() => display(true, true));
     }, options);
     window.addEventListener('popstate', () => display(true), options);
     window.addEventListener('hashchange', () => display(true), options);

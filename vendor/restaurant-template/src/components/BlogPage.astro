@@ -43,7 +43,13 @@ const copy = dictionary(documentLocale);
 .blog-index a,.blog-entry a{text-underline-offset:.25em}
 .blog-entry header,.blog-copy{max-width:var(--reading-width,72ch);margin-inline:auto}
 .blog-entry img{aspect-ratio:16/9}
-.blog-entry header,.blog-copy{margin-block:2rem}
+.blog-entry header,.blog-copy{margin-block:2rem;overflow-wrap:anywhere}
+.blog-entry h1{font-size:clamp(2.2rem,7vw,5.75rem)}
+.blog-copy :global(h2){font-size:clamp(1.65rem,4vw,2.9rem);margin-block:1.55em .45em}
+.blog-copy :global(h3){font-size:clamp(1.25rem,3vw,2rem);margin-block:1.4em .4em}
+.blog-copy :global(p){margin-block:0 1.1em}
+.blog-copy :global(:is(ul,ol)){padding-inline-start:1.5em;margin-block:.6em 1em}
+.blog-copy :global(blockquote){border-inline-start:2px solid var(--color-separator);padding-inline-start:1em;margin-inline:0;color:var(--color-muted-text)}
 .blog-index time,.blog-entry time{color:var(--muted)}
 :global([data-preset="elegant"]) .blog-index ul,:global([data-preset="modern"]) .blog-index ul{grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}
 </style>

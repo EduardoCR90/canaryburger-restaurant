@@ -1,4 +1,6 @@
 ---
+import { openingDayLabel } from "../lib/scheduling";
+import BrandMark from './BrandMark.astro';
 import { uiCopy } from "../lib/i18n";
 import type { Language } from "../types/localization";
 import {legalPublicationReady,legalRoutes} from '../types/legal';
@@ -24,13 +26,13 @@ const legalLabels: Record<string, string> = {
 
 ---
 <footer data-variant={resolveVariant('footer',settings.theme.footer)} class="site-footer wrap">
- <div class="footer-top"><a class="wordmark" href={homeHref ? pathFor(homeHref) : undefined} data-astro-prefetch>{settings.name}</a><p>{settings.tagline}<br/>{copy.line}</p><EditorialLink content={content} link={copy.link}/></div>
+ <div class="footer-top"><a class="wordmark" href={homeHref ? pathFor(homeHref) : undefined} data-astro-prefetch aria-label={settings.name}><BrandMark name={settings.name} logo={settings.logo}/></a><p>{settings.tagline}<br/>{copy.line}</p><EditorialLink content={content} link={copy.link}/></div>
  <div class="footer-details">
    {!settings.isFictional && <address>{settings.address}<br/><a href={`mailto:${settings.email}`}>{settings.email}</a>
      {settings.phone && <><br/><a href={`tel:${settings.phone.replace(/[^+0-9]/g,'')}`}>{settings.phone}</a></>}
    </address>}
    {!settings.isFictional && settings.hours.length > 0 && <ul aria-label={uiCopy(locale).hours}>
-     {settings.hours.map(period=><li>{period.days} · {period.time}</li>)}
+     {settings.hours.map(period=><li>{openingDayLabel(period, locale)} · {period.time}</li>)}
    </ul>}
    {(Astro.props.analytics || legalLinks.length > 0) &&
      <nav aria-label={labels.legal}>

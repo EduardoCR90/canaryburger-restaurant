@@ -1,3 +1,4 @@
+import { categoryAnchor } from './menu-navigation';
 import { pageAvailabilitySchema, pageDisabled } from "./page-availability";
 import {legalPublicationReady,legalRoutes} from "../types/legal";
 import type { Content } from '../types/content';
@@ -35,7 +36,10 @@ export function getNavigation(content:Content) {
  return getPublishedPages(content).filter(p => p.showInNavigation).sort((a,b) => a.navigationOrder-b.navigationOrder).map(p => ({href:routeForSlug(p.slug),label:p.navigationLabel || (content.locale ? ({inicio:dictionary(content.locale).home,carta:dictionary(content.locale).menu,restaurante:dictionary(content.locale).story,reservas:dictionary(content.locale).reservations} as Record<string,string>)[p.slug] : legacyLabels[p.slug]) || p.title}));
 }
 export function getMenu(content:Content, categoryIds:string[] = [], dishIds:string[] = []) {
- const categories = content.categories.filter(c => c.visible && (!categoryIds.length || categoryIds.includes(c._id))).sort((a,b) => a.order-b.order);
+ const positions = new Map((content.settings.categoryOrder ?? []).map((id, index) => [id, index]));
+ const position = (id: string) => positions.get(id) ?? Number.MAX_SAFE_INTEGER;
+ const categories = content.categories.filter(c => c.visible && (!categoryIds.length || categoryIds.includes(c._id)))
+   .sort((a,b) => position(a._id) - position(b._id) || a.order-b.order);
  const dishes = content.dishes.filter(d => d.visible && categories.some(c => c._id === d.categoryId) && (!dishIds.length || dishIds.includes(d._id))).sort((a,b) => a.order-b.order);
  return {categories,dishes};
 }
@@ -47,6 +51,7 @@ export function getHomeHref(content:Content):string|undefined {
 }
 
 export function staticRestaurantRoutes(data: import('../types/content').ContentResult) {
+  const menuAnchors = Object.fromEntries(data.content.categories.map((category) => [category._id, categoryAnchor(category)]));
   const versions = [['es',data] as const,...Object.entries(data.localizations??{})];
   const routes = versions.flatMap(([locale,version]) => getPublishedPages(version.content).map(page=>({
     locale,version,page,path: (locale==='es'?'':'/'+locale)+routeForSlug(page.slug),
@@ -54,6 +59,6 @@ export function staticRestaurantRoutes(data: import('../types/content').ContentR
   return routes.map(({version,page,path}) => {
     const alternateRoutes = Object.fromEntries(routes.filter((item)=>item.page.slug===page.slug).map((item)=>[item.locale,item.path]));
     const parameter=path.replace(/^\/+|\/+$/g,'');
-    return {params:{slug:parameter || undefined},props:{data:{...version,alternateRoutes,primaryPaths:routes.filter(item=>item.locale==='es').map(item=>item.path)},page},path,alternates:alternateRoutes};
+    return {params:{slug:parameter || undefined},props:{data:{...version,alternateRoutes,menuAnchors,primaryPaths:routes.filter(item=>item.locale==='es').map(item=>item.path)},page},path,alternates:alternateRoutes};
   });
 }

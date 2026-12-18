@@ -79,3 +79,18 @@ export function uiCopy(locale: Language = 'es') {
   const [hours,legal,cookieSettings,menuCategories,bookingAndContact,owner,address,registration,controller,thirdParty,storage,duration,privacy,notice,privacyPolicy,cookiePolicy,cookieTitle,cookieIntro,purposes,reject,accept,save]=interfaceCopy[locale];
   return {hours,legal,cookieSettings,menuCategories,bookingAndContact,owner,address,registration,controller,thirdParty,storage,duration,privacy,notice,privacyPolicy,cookiePolicy,cookieTitle,cookieIntro,purposes,reject,accept,save};
 }
+
+
+const menuNavigationCopy = {
+  es:['Categorías','Todas las categorías','Ver toda la carta','Carta completa'],
+  en:['Categories','All categories','View the full menu','Full menu'],
+  de:['Kategorien','Alle Kategorien','Ganze Speisekarte ansehen','Ganze Speisekarte'],
+  fr:['Catégories','Toutes les catégories','Voir toute la carte','Carte complète'],
+  it:['Categorie','Tutte le categorie','Vedi tutto il menù','Menù completo'],
+  pt:['Categorias','Todas as categorias','Ver toda a ementa','Ementa completa'],
+} as const;
+
+export function menuNavigationLabels(locale: Language = 'es') {
+  const [categories,back,all,menu] = menuNavigationCopy[locale];
+  return {categories,back,all,menu};
+}
