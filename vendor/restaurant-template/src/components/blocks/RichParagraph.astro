@@ -11,6 +11,8 @@ const pathFor=(path:string)=>editorialHref(path, Astro.locals, Astro.site);
  const Weight = span.marks.includes('strong') ? 'strong' : 'span';
  const Underline = span.marks.includes('underline') ? 'u' : 'span';
  const Emphasis = span.marks.includes('em') ? 'em' : 'span';
+ const Strike = span.marks.some(mark=>mark==='strike-through'||mark==='strike') ? 's' : 'span';
  const href = link && pathFor(link.href);
- return href ? <a href={href}><Weight><Emphasis><Underline>{span.text}</Underline></Emphasis></Weight></a> : <Weight><Emphasis><Underline>{span.text}</Underline></Emphasis></Weight>;
-})}</Tag>
+ const Inline = href ? 'a' : 'span';
+ return <Inline href={href || undefined}><Weight><Emphasis><Underline><Strike>{span.text.split('\n').map((line,i)=><>{i>0 && <br/>}{line}</>)}</Strike></Underline></Emphasis></Weight></Inline>;
+})}<slot/></Tag>

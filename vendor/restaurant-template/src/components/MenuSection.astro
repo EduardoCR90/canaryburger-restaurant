@@ -1,11 +1,9 @@
 ---
-import {dictionary,uiCopy} from "../lib/i18n";
+import {uiCopy} from "../lib/i18n";
 import type {Language} from "../types/localization";
-import Photo from './Photo.astro';
+import MenuDish from './MenuDish.astro';
 import {resolveVariant,type variantOptions} from '../types/visual';
 import {siteCopy,originalDefaults} from '../lib/editorial';
-import {dishAllergenLabels} from '../types/allergens';
-import {formatPrice} from '../lib/format';
 import type {Content} from '../types/content';
 interface Props {categories:Content['categories'];dishes:Content['dishes'];prefix?:string;settings?:Content['settings'];variant?:typeof variantOptions.menu[number];}
 const {categories,dishes,prefix='',settings} = Astro.props;
@@ -16,10 +14,7 @@ const locale=(Astro.locals as {locale?:Language}).locale ?? "es";
  <div class="menu-layout wrap" data-variant={variant}>
  <nav class="menu-index" aria-label={uiCopy(locale).menuCategories}>{categories.map((category,index) => <a href={`#${prefix}categoria-${category._id}`}><span>0{index+1}</span>{category.name}</a>)}</nav>
  <div class="menu-content">{categories.map((category,index) => <section class="menu-section" id={`${prefix}categoria-${category._id}`}><p class="eyebrow">0{index+1} / {category.note}</p><h2>{category.name}</h2>
- {dishes.filter(d => d.categoryId === category._id).map(dish => {
-   const labels = dishAllergenLabels(dish.allergenCodes, dish.allergens);
-   return <article class:list={['menu-dish', { unavailable: !dish.available }]}>{variant==='grid' && dish.image && <Photo image={dish.image} sizes="(max-width:700px) 100vw, 40vw"/>}<div><h3>{dish.name}</h3><p>{dish.description}</p><small>{labels.length ? `${dictionary(locale).allergens}: ${labels.join(', ')}` : copy.noAllergens}{!dish.available && ` · ${copy.unavailable}`}</small></div><span class="price">{formatPrice(dish.price)}</span></article>;
- })}
+ {dishes.filter(d => d.categoryId === category._id).map(dish => <MenuDish {dish} {copy} photo={variant === 'grid' ? 'full' : 'none'}/>)}
  {!dishes.some(d => d.categoryId === category._id) && <p class="empty-state">{copy.emptyCategory}</p>}
  </section>)}
  {categories.length === 0 && <p class="empty-state">{copy.emptyMenu}</p>}

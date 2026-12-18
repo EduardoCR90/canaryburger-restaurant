@@ -5,7 +5,7 @@ export const httpsUrl = z.url().refine(v => v.startsWith('https://'), 'Se requie
 export const editorialImage = z.object({url:httpsUrl, alt:z.string().trim().min(1)});
 export const linkSchema = z.object({label:z.string().min(1), href:z.union([httpsUrl,z.string().regex(/^\/(?!\/)[a-z0-9/#?=&%._-]*$/i,'Usa HTTPS o una ruta interna')])});
 const common = { _key:z.string().optional(),enabled:z.boolean().optional(), title:z.string().optional(), variant:z.enum(['editorial','compact']).default('editorial'), alignment:z.enum(['left','center']).default('left') };
-const text = z.object({_type:z.literal('block'),_key:z.string().optional(),style:z.enum(['normal','h2','h3','blockquote']).default('normal'),listItem:z.enum(['bullet','number']).optional(),children:z.array(z.object({_type:z.literal('span'),text:z.string(),marks:z.array(z.string()).default([])})),markDefs:z.array(z.object({_key:z.string(),_type:z.literal('link'),href:linkSchema.shape.href})).default([])});
+const text = z.object({_type:z.literal('block'),_key:z.string().optional(),style:z.enum(['normal','h2','h3','blockquote']).default('normal'),listItem:z.enum(['bullet','number']).optional(),level:z.number().int().min(1).max(10).optional(),children:z.array(z.object({_type:z.literal('span'),text:z.string(),marks:z.array(z.string()).default([])})),markDefs:z.array(z.object({_key:z.string(),_type:z.literal('link'),href:linkSchema.shape.href})).default([])});
 export const richContent = z.array(text);
 export const blockSchemas = {
  hero: z.object({...common,_type:z.literal('hero'),variant:z.enum(variantOptions.hero).default('editorial'),title:z.string().min(1),subtitle:z.string().optional(),image:editorialImage.nullish(),cta:linkSchema.nullish()}),

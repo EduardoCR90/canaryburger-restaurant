@@ -38,7 +38,14 @@ export const contentSchema = z.object({
   theme:z.preprocess(value=>resolveVisualTheme(value),themeSchema).default(() => themeSchema.parse({})), modules:z.array(moduleSchema).default([]), logo:imageSchema.nullish(),
   name: z.string().min(1), tagline: z.string().min(1), concept: z.string().min(1), address: z.string().nullish().transform(v=>v??""),
   email: z.union([z.email(),z.literal("")]).nullish().transform(v=>v??""), phone: z.string().nullish().transform(v=>v??""), isFictional: z.boolean(),
-  reservationUrl: safeUrl.nullish(), hours: z.array(z.object({ days: z.string().min(1), time: z.string().min(1) })),
+  reservationUrl: safeUrl.nullish(),
+  categoryOrder: z.array(z.string().min(1)).nullish(),
+  closures: z.object({ dates:z.array(z.iso.date()).max(366), message:z.string().nullish(),
+    timeZone:z.string().refine(value=>{
+      try { new Intl.DateTimeFormat('es',{timeZone:value}); return true; } catch { return false; }
+    }),
+  }).nullish(),
+  hours: z.array(z.object({ days: z.string().min(1), time: z.string().min(1), weekdays:z.array(z.number().int().min(1).max(7)).nullish(), periods:z.array(z.object({start:z.string(),end:z.string()})).nullish() })),
  }),
  pages: z.array(pageSchema).min(1),
  categories: z.array(z.object({ _id: z.string().min(1), name: z.string().min(1), note: z.string().nullish(), visible:z.boolean().default(true), order:z.number().int().default(0) })),
@@ -49,4 +56,4 @@ export const contentSchema = z.object({
 export type Content = z.infer<typeof contentSchema> & { locale?: import('./localization').Language };
 export type EditorialImage = z.infer<typeof imageSchema>;
 export type Dish = z.infer<typeof dishSchema>;
-export type ContentResult = { analyticsId?: string; analyticsEndpoint?: string; localizations?: Partial<Record<import('./localization').AdditionalLanguage,ContentResult>>; alternateRoutes?: Record<string,string>; primaryPaths?:string[]; tenantKey?:string; presentation?: import('../lib/config').PresentationAssets; content: Content; source: 'demo' | 'sanity'; warning?: string; cmsStatus?: 'disabled' | 'empty' | 'partial' | 'published' | 'error' };
+export type ContentResult = { analyticsId?: string; analyticsEndpoint?: string; localizations?: Partial<Record<import('./localization').AdditionalLanguage,ContentResult>>; alternateRoutes?: Record<string,string>; menuAnchors?: Record<string,string>; primaryPaths?:string[]; tenantKey?:string; presentation?: import('../lib/config').PresentationAssets; content: Content; source: 'demo' | 'sanity'; warning?: string; cmsStatus?: 'disabled' | 'empty' | 'partial' | 'published' | 'error' };

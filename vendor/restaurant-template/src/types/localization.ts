@@ -95,7 +95,9 @@ function walk(
 ): unknown {
   if (typeof value === 'string') {
     const allowed =
-      textKeys.has(field) && !(kind === 'settings' && path.length === 1 && field === 'name');
+      (textKeys.has(field) ||
+        (kind === 'settings' && path.length === 2 && path[0] === 'closures' && field === 'message')) &&
+      !(kind === 'settings' && path.length === 1 && field === 'name');
     return allowed && value.trim() ? visit(JSON.stringify(path), value) : value;
   }
   if (Array.isArray(value))
@@ -114,7 +116,8 @@ function walk(
   return Object.fromEntries(
     Object.entries(doc).map(([key, child]) => [
       key,
-      ignored.has(key) || key.startsWith('_')
+      ignored.has(key) || key.startsWith('_') ||
+      (kind === 'settings' && path[0] === 'hours' && key === 'days' && Array.isArray(doc.weekdays))
         ? child
         : walk(child, visit, kind, [...path, key], key),
     ]),
@@ -171,6 +174,9 @@ export function documentTranslations(value: unknown): DocumentTranslation[] {
   });
 }
 
+// Brand and social assets can be published independently of editorial text.
+const optionalSettingsPaths = new Set([JSON.stringify(['logo', 'alt']), JSON.stringify(['socialImage', 'alt']), JSON.stringify(['closures', 'message'])]);
+
 export async function localizedDocument<T extends Document>(
   document: T,
   kind: string,
@@ -211,7 +217,10 @@ export async function localizedDocument<T extends Document>(
         const legacy = !field && positionalPath ? existing.get(positionalPath) : undefined;
         if (legacy && legacy.sourceHash === (await localizedHash(source)))
           translated.set(path, legacy.text);
-        else complete = false;
+        else if (kind !== 'settings' || !optionalSettingsPaths.has(path))
+          complete = false;
+        else if (path === JSON.stringify(['closures', 'message']))
+          translated.set(path, '');
       }
     }),
   );

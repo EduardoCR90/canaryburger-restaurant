@@ -2,10 +2,11 @@
 import type {RichContent} from '../../types/blocks';
 import {groupRichText} from '../../lib/rich-text';
 import RichParagraph from './RichParagraph.astro';
+import RichList from './RichList.astro';
 interface Props {body:RichContent;}
 const {body} = Astro.props;
 ---
-{groupRichText(body).map(group => {
- const List=group.list;
- return List ? <List>{group.items.map(paragraph=><RichParagraph paragraph={paragraph} inList/>)}</List> : <RichParagraph paragraph={group.items[0]}/>;
-})}
+{groupRichText(body).map(group => 'list' in group
+  ? <RichList {group}/>
+  : <RichParagraph paragraph={group.paragraph}/>
+)}

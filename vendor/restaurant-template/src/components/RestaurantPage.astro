@@ -23,5 +23,5 @@ const gallery = page.slug === "galeria" && !data.content.pages.some(original=>or
 const Template=Object.hasOwn(templates,page.slug)?templates[page.slug as keyof typeof templates]:undefined;
 ---
 <BaseLayout data={data} slug={page.slug}>
-{gallery ? <><PageIntro {...page}/><section class="gallery wrap"><Gallery images={data.content.gallery} numbered variant={data.content.settings.theme.gallery}/></section></> : blog ? <BlogPage data={data} slug={page.slug}/> : legalSlug && data.content.legal ? <LegalPage analytics={!!data.analyticsId && !!data.analyticsEndpoint} slug={legalSlug} legal={data.content.legal}/> : page.blocks?.length||!Template?<><PageIntro {...page}/><BlockRenderer blocks={page.blocks||[]} content={data.content}/></>:<Template data={data}/>}
+{gallery ? <><PageIntro {...page}/><section class="gallery wrap"><Gallery images={data.content.gallery} numbered variant={data.content.settings.theme.gallery}/></section></> : blog ? <BlogPage data={data} slug={page.slug}/> : legalSlug && data.content.legal ? <LegalPage analytics={!!data.analyticsId && !!data.analyticsEndpoint} slug={legalSlug} legal={data.content.legal}/> : page.blocks?.length||!Template?<><PageIntro {...page}/><BlockRenderer blocks={page.blocks||[]} content={data.content} menuNavigation={page.slug === "carta"} menuAnchors={data.menuAnchors}/></>:<Template data={data}/>}
 </BaseLayout>
